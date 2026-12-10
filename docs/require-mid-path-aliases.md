@@ -14,12 +14,6 @@ This RFC lets the library's own configuration take part in resolution once navig
 
 ## Design
 
-### Scope
-
-This RFC only covers renaming paths. Some module systems also let a library hide the paths it doesn't publish. In Node.js, for example, listing subpaths in `exports` makes every other subpath unavailable to importers.[^node-exports]
-
-Hiding paths needs a notion of where a library begins, so that a require from outside the library can be told apart from one inside it. Luau's require API has no such notion, because it only models modules and directories, and leaves the shape of the hierarchy to the embedder.[^abstract-api] So this RFC leaves hiding paths to embedders, and proposes renaming at the language level, where it works the same in every embedder.
-
 ### Syntax
 
 A path component that begins with `@` is an alias, wherever it appears in the path. The rules for alias names are unchanged: names are case insensitive and use the characters `[A-Za-z0-9.\-_]`.[^alias-charset]
@@ -122,6 +116,14 @@ Resolution only depends on configuration files and the module hierarchy, so mid-
 After a `/`, autocomplete can offer the aliases visible at the current position alongside its children. An alias name is always prefixed with `@`, so a suggestion can't be confused with a child of the same name.
 
 ## Drawbacks
+
+### Renaming doesn't hide paths
+
+A library that renames a path can't hide the original. `@batteries/collections/deque` keeps working alongside `@batteries/@deque`, and so does every other path into the library.
+
+Some module systems let a library do both. In Node.js, for example, listing subpaths in `exports` makes every other subpath unavailable to importers.[^node-exports]
+
+Hiding paths needs a notion of where a library begins, so that a require from outside the library can be told apart from one inside it. Luau's require API has no such notion, because it only models modules and directories, and leaves the shape of the hierarchy to the embedder.[^abstract-api] So this RFC leaves hiding paths to embedders, and a library can't rely on its internal paths being hidden in every embedder.
 
 ### Components that begin with `@`
 
