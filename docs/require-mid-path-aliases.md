@@ -158,7 +158,7 @@ It also can't rename a directory. On a filesystem, `deck.luau` can't have childr
 
 ### Renaming owned by embedders
 
-Each embedder or package manager could provide its own way to rename a library's paths. A library would then need to declare its renames once per embedder, and tools would need to understand every embedder's mechanism for one concept.
+Each embedder could provide its own way to rename a library's paths. A library would then need to declare its renames once per embedder, and tools would need to understand every embedder's mechanism for one concept.
 
 ### A separate `exports` table
 
@@ -166,7 +166,7 @@ Libraries could declare public names in a new configuration field, separate from
 
 ## Prior art
 
-Node.js packages declare [subpath exports](https://nodejs.org/api/packages.html#subpath-exports) in `package.json`, which map public subpaths to files. The same field also hides every path it doesn't list.[^node-exports] So Node combines renaming and access control in one mechanism. This RFC keeps the two separate, because Luau's require API has no concept of a package boundary to enforce access control at.[^abstract-api]
+Node.js packages declare [subpath exports](https://nodejs.org/api/packages.html#subpath-exports) in `package.json`, which map public subpaths to files. The same field also hides every path it doesn't list.[^node-exports] So Node combines renaming and access control in one mechanism. This RFC keeps the two separate, because Luau's require API has no concept of a library boundary to enforce access control at.[^abstract-api]
 
 [Import maps](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) on the web have `scopes`, which choose a mapping based on the path of the importing code.[^import-maps] This is similar to how Luau aliases depend on the configuration that applies to the requirer.[^config-scope]
 
