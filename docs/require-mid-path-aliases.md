@@ -91,7 +91,7 @@ Some requires from `project/main.luau`, and where they lead under this RFC:
 | `require("@deque")` | error, unless the project defines its own `deque` alias |
 | `require("./vendor/@deque")` | error, because no configuration at or above `vendor` defines `deque` |
 
-The first two rows show that the alias doesn't depend on how the path reached the library. A rename belongs to the library, and works from any path into it.
+The first two rows show that the alias doesn't depend on how the path reached the library. An alias belongs to the library, and works from any path into it.
 
 ### Cycles
 
@@ -117,9 +117,9 @@ After a `/`, autocomplete can offer the aliases visible at the current position 
 
 ## Drawbacks
 
-### Renaming doesn't hide paths
+### Aliasing doesn't hide paths
 
-A library that renames a path can't hide the original. `@batteries/collections/deque` keeps working alongside `@batteries/@deque`, and so does every other path into the library.
+A library that aliases a path can't hide the original. `@batteries/collections/deque` keeps working alongside `@batteries/@deque`, and so does every other path into the library.
 
 Some module systems let a library do both. In Node.js, for example, listing subpaths in `exports` makes every other subpath unavailable to importers.[^node-exports]
 
@@ -147,24 +147,24 @@ This RFC doesn't decide that question, but it makes one answer more consistent t
 
 ### Re-export modules
 
-A library can already rename a path by adding a module that requires the real one:
+A library can already offer a shorter path by adding a module that requires the real one:
 
 ```luau
 -- batteries/deque.luau
 return require("./collections/deque")
 ```
 
-This works today and needs no language change. However, it adds a file per renamed path, and each file is a module of its own, with its own cache key.[^identity]
+This works today and needs no language change. However, it adds a file per extra path, and each file is a module of its own, with its own cache key.[^identity]
 
-It also can't rename a directory. On a filesystem, `deque.luau` can't have children, because a file next to a directory of the same name is an error.[^ambiguity] So `@batteries/deque/internal/node` can't work through a re-export module, while a mid-path alias can point at a directory and paths continue through it.
+It also can't stand in for a directory. On a filesystem, `deque.luau` can't have children, because a file next to a directory of the same name is an error.[^ambiguity] So `@batteries/deque/internal/node` can't work through a re-export module, while a mid-path alias can point at a directory and paths continue through it.
 
 ### Aliases that shadow children
 
-`@batteries/deque` could check the library's aliases before its children, so renamed paths would need no `@`. This is an implicit resolution order. The amended require resolution RFC didn't consider implicit orderings for first-component aliases, approaches (3a) and (3b), because "implicit resolution ordering can be confusing, and people may disagree on which ordering is best".[^implicit-order] It would also let a library change the meaning of an existing path by adding an alias, silently shadowing a real child.
+`@batteries/deque` could check the library's aliases before its children, so aliased paths would need no `@`. This is an implicit resolution order. The amended require resolution RFC didn't consider implicit orderings for first-component aliases, approaches (3a) and (3b), because "implicit resolution ordering can be confusing, and people may disagree on which ordering is best".[^implicit-order] It would also let a library change the meaning of an existing path by adding an alias, silently shadowing a real child.
 
-### Renaming owned by embedders
+### Aliasing owned by embedders
 
-Each embedder could provide its own way to rename a library's paths. A library would then need to declare its renames once per embedder, and tools would need to understand every embedder's mechanism for one concept.
+Each embedder could provide its own way to alias a library's paths. A library would then need to declare its aliases once per embedder, and tools would need to understand every embedder's mechanism for one concept.
 
 ### A separate `exports` table
 
@@ -172,7 +172,7 @@ Libraries could declare public names in a new configuration field, separate from
 
 ## Prior art
 
-Node.js packages declare [subpath exports](https://nodejs.org/api/packages.html#subpath-exports) in `package.json`, which map public subpaths to files. The same field also hides every path it doesn't list.[^node-exports] So Node combines renaming and hiding paths in one mechanism. This RFC only proposes renaming.
+Node.js packages declare [subpath exports](https://nodejs.org/api/packages.html#subpath-exports) in `package.json`, which map public subpaths to files. The same field also hides every path it doesn't list.[^node-exports] So Node combines mapping paths and hiding them in one mechanism. This RFC only proposes aliasing.
 
 [Import maps](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) on the web have `scopes`, which choose a mapping based on the path of the importing code.[^import-maps] This is similar to how Luau aliases depend on the configuration that applies to the requirer.[^config-scope]
 
