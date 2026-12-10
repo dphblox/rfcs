@@ -2,15 +2,15 @@
 
 ## Summary
 
-Allow an alias to appear as any component of a require path, not only the first. An alias after the first component is resolved by the configuration that applies inside the module or directory reached so far. This lets a library define short, stable paths into itself, such as `@batteries/@deck`, using the `aliases` field that `.config.luau` already has.[^config-luau]
+Allow an alias to appear as any component of a require path, not only the first. An alias after the first component is resolved by the configuration that applies inside the module or directory reached so far. This lets a library define short, stable paths into itself, such as `@batteries/@deque`, using the `aliases` field that `.config.luau` already has.[^config-luau]
 
 ## Motivation
 
-Library authors want their public paths to differ from how their files are laid out. Node.js supports this directly, so a package can publish `pkg/deck` while storing the file at `./collections/deck.js`.[^node-exports] A Luau library might likewise keep its double-ended queue at `collections/deck.luau`, but want users to write `deck` rather than `collections/deck`.
+Library authors want their public paths to differ from how their files are laid out. Node.js supports this directly, so a package can publish `pkg/deque` while storing the file at `./collections/deque.js`.[^node-exports] A Luau library might likewise keep its double-ended queue at `collections/deque.luau`, but want users to write `deque` rather than `collections/deque`.
 
 Today, an alias can only occur at the beginning of a path.[^alias-limits] The alias at the start of a path is looked up in the configuration that applies to the requiring module.[^alias-lookup] So a library's own configuration can't affect the paths that other code uses to reach into it. To change a public path, the library has to move the file, which breaks every require of the old path, or add a re-export module, which has limits described in Alternatives.
 
-This RFC lets the library's own configuration take part in resolution once navigation has entered the library. The library declares `deck` as an alias in its own `.config.luau`, and any path that reaches the library can follow it with `/@deck`. The feature is the existing alias mechanism, applied at a new position in the path, so it needs no new configuration fields.
+This RFC lets the library's own configuration take part in resolution once navigation has entered the library. The library declares `deque` as an alias in its own `.config.luau`, and any path that reaches the library can follow it with `/@deque`. The feature is the existing alias mechanism, applied at a new position in the path, so it needs no new configuration fields.
 
 Renaming a library's public paths is separate from hiding the paths it doesn't make public. Hiding paths needs a notion of where a library begins. Luau's require API has no such notion, because it only models modules and directories, and leaves the shape of the hierarchy to the embedder.[^abstract-api] Renaming doesn't need that notion, so this RFC proposes it at the language level, where it works the same in every embedder.
 
@@ -21,9 +21,9 @@ Renaming a library's public paths is separate from hiding the paths it doesn't m
 A path component that begins with `@` is an alias, wherever it appears in the path. The rules for alias names are unchanged: names are case insensitive and use the characters `[A-Za-z0-9.\-_]`.[^alias-charset]
 
 ```luau
-require("@batteries/@deck")
-require("./vendor/batteries/@deck")
-require("@batteries/@deck/internal/node")
+require("@batteries/@deque")
+require("./vendor/batteries/@deque")
+require("@batteries/@deque/internal/node")
 ```
 
 ### Resolution
@@ -51,7 +51,7 @@ batteries
 ├── .config.luau
 ├── cli.luau
 ├── collections
-│   ├── deck.luau
+│   ├── deque.luau
 │   └── ring.luau
 ├── glob.luau
 └── math
@@ -64,7 +64,7 @@ The library's `.config.luau` defines one alias:
 return {
     luau = {
         aliases = {
-            deck = "./collections/deck",
+            deque = "./collections/deque",
         },
     },
 }
@@ -86,12 +86,12 @@ Some requires from `project/main.luau`, and where they lead under this RFC:
 
 | Require | Result |
 |---|---|
-| `require("@batteries/@deck")` | `batteries/collections/deck.luau` |
-| `require("./vendor/batteries/@deck")` | `batteries/collections/deck.luau`, the same module |
-| `require("@batteries/collections/deck")` | `batteries/collections/deck.luau`, the same module |
-| `require("@batteries/@deck/../ring")` | `batteries/collections/ring.luau` |
-| `require("@deck")` | error, unless the project defines its own `deck` alias |
-| `require("./vendor/@deck")` | error, because no configuration at or above `vendor` defines `deck` |
+| `require("@batteries/@deque")` | `batteries/collections/deque.luau` |
+| `require("./vendor/batteries/@deque")` | `batteries/collections/deque.luau`, the same module |
+| `require("@batteries/collections/deque")` | `batteries/collections/deque.luau`, the same module |
+| `require("@batteries/@deque/../ring")` | `batteries/collections/ring.luau` |
+| `require("@deque")` | error, unless the project defines its own `deque` alias |
+| `require("./vendor/@deque")` | error, because no configuration at or above `vendor` defines `deque` |
 
 The first two rows show that the alias doesn't depend on how the path reached the library. A rename belongs to the library, and works from any path into it.
 
@@ -103,7 +103,7 @@ Under this RFC, cycle detection covers every alias that one require resolves, in
 
 ### Identity
 
-Mid-path aliases don't change how module identity works. The embedder provides the chunkname and cache key for the module at the navigation context's current position.[^identity] A path through `@batteries/@deck` and a path through `@batteries/collections/deck` end at the same position, so a filesystem embedder reports the same module, with one cache entry.
+Mid-path aliases don't change how module identity works. The embedder provides the chunkname and cache key for the module at the navigation context's current position.[^identity] A path through `@batteries/@deque` and a path through `@batteries/collections/deque` end at the same position, so a filesystem embedder reports the same module, with one cache entry.
 
 ### Embedders
 
@@ -144,17 +144,17 @@ This RFC doesn't decide that question, but it makes one answer more consistent t
 A library can already rename a path by adding a module that requires the real one:
 
 ```luau
--- batteries/deck.luau
-return require("./collections/deck")
+-- batteries/deque.luau
+return require("./collections/deque")
 ```
 
 This works today and needs no language change. However, it adds a file per renamed path, and each file is a module of its own, with its own cache key.[^identity]
 
-It also can't rename a directory. On a filesystem, `deck.luau` can't have children, because a file next to a directory of the same name is an error.[^ambiguity] So `@batteries/deck/internal/node` can't work through a re-export module, while a mid-path alias can point at a directory and paths continue through it.
+It also can't rename a directory. On a filesystem, `deque.luau` can't have children, because a file next to a directory of the same name is an error.[^ambiguity] So `@batteries/deque/internal/node` can't work through a re-export module, while a mid-path alias can point at a directory and paths continue through it.
 
 ### Aliases that shadow children
 
-`@batteries/deck` could check the library's aliases before its children, so renamed paths would need no `@`. This is an implicit resolution order. The amended require resolution RFC didn't consider implicit orderings for first-component aliases, approaches (3a) and (3b), because "implicit resolution ordering can be confusing, and people may disagree on which ordering is best".[^implicit-order] It would also let a library change the meaning of an existing path by adding an alias, silently shadowing a real child.
+`@batteries/deque` could check the library's aliases before its children, so renamed paths would need no `@`. This is an implicit resolution order. The amended require resolution RFC didn't consider implicit orderings for first-component aliases, approaches (3a) and (3b), because "implicit resolution ordering can be confusing, and people may disagree on which ordering is best".[^implicit-order] It would also let a library change the meaning of an existing path by adding an alias, silently shadowing a real child.
 
 ### Renaming owned by embedders
 
