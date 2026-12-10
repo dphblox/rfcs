@@ -123,7 +123,7 @@ A library that renames a path can't hide the original. `@batteries/collections/d
 
 Some module systems let a library do both. In Node.js, for example, listing subpaths in `exports` makes every other subpath unavailable to importers.[^node-exports]
 
-Hiding paths needs a notion of where a library begins, so that a require from outside the library can be told apart from one inside it. Luau's require API has no such notion, because it only models modules and directories, and leaves the shape of the hierarchy to the embedder.[^abstract-api] So this RFC leaves hiding paths to embedders, and a library can't rely on its internal paths being hidden in every embedder.
+This RFC doesn't address hiding paths. A library that wants its internal paths hidden gets nothing from it.
 
 ### Components that begin with `@`
 
@@ -168,11 +168,11 @@ Each embedder could provide its own way to rename a library's paths. A library w
 
 ### A separate `exports` table
 
-Libraries could declare public names in a new configuration field, separate from `aliases`, and only those names would resolve mid-path. This avoids exposing internal aliases, as described in Drawbacks. It also adds a second namespace with its own inheritance and override rules. We prefer to keep a single alias mechanism and leave access control to embedders.
+Libraries could declare public names in a new configuration field, separate from `aliases`, and only those names would resolve mid-path. This avoids exposing internal aliases, as described in Drawbacks. It also adds a second namespace with its own inheritance and override rules. We prefer to keep a single alias mechanism, and to keep hiding paths out of this RFC.
 
 ## Prior art
 
-Node.js packages declare [subpath exports](https://nodejs.org/api/packages.html#subpath-exports) in `package.json`, which map public subpaths to files. The same field also hides every path it doesn't list.[^node-exports] So Node combines renaming and access control in one mechanism. This RFC keeps the two separate, because Luau's require API has no concept of a library boundary to enforce access control at.[^abstract-api]
+Node.js packages declare [subpath exports](https://nodejs.org/api/packages.html#subpath-exports) in `package.json`, which map public subpaths to files. The same field also hides every path it doesn't list.[^node-exports] So Node combines renaming and hiding paths in one mechanism. This RFC only proposes renaming.
 
 [Import maps](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap) on the web have `scopes`, which choose a mapping based on the path of the importing code.[^import-maps] This is similar to how Luau aliases depend on the configuration that applies to the requirer.[^config-scope]
 
@@ -185,8 +185,6 @@ Rust's `pub use` re-exports a name, redirecting a public path to a definition el
 [^alias-limits]: [Require by String with Aliases](https://rfcs.luau.org/require-by-string-aliases), "Current limitations of aliases": "Aliases can only occur at the beginning of a path."
 
 [^alias-lookup]: [`RequireNavigator.cpp` lines 75-120](https://github.com/luau-lang/luau/blob/f46d879e28302a430029304f7f6a162aed66f103/Require/src/RequireNavigator.cpp#L75-L120): an aliased path first calls `resetToRequirer`, then searches for configuration from there.
-
-[^abstract-api]: [`Require.h` lines 9-36](https://github.com/luau-lang/luau/blob/f46d879e28302a430029304f7f6a162aed66f103/Require/include/Luau/Require.h#L9-L36): "Each component in a require path either represents a module or a directory", and the embedder's `luarequire_Configuration` "defines the navigation behavior of the context in which Luau is embedded."
 
 [^alias-charset]: [Require by String with Aliases](https://rfcs.luau.org/require-by-string-aliases), "Aliases": "Alias names are also restricted to the charset `[A-Za-z0-9.\-_]`", and aliases are bound to "a convenient, case-insensitive name". The navigator lowercases the alias in [`RequireNavigator.cpp` lines 64-73](https://github.com/luau-lang/luau/blob/f46d879e28302a430029304f7f6a162aed66f103/Require/src/RequireNavigator.cpp#L64-L73).
 
