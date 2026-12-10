@@ -12,7 +12,7 @@ Aliases already solve this problem for the requirer. A project can bind `batteri
 
 This RFC lets the library's own configuration take part in resolution once navigation has entered the library. The library declares `deck` as an alias in its own `.config.luau`, and any path that reaches the library can follow it with `/@deck`. The feature is the existing alias mechanism, applied at a new position in the path, so it needs no new configuration fields.
 
-Embedders that isolate libraries from each other motivate this in particular. Lute is adding [mounts](https://github.com/luau-lang/lute/pull/1467), which place libraries into the module hierarchy from a `.mounts.json` file, and is designing scoped exports for them. Scoped exports split into two features: access control, which limits what code outside a library can reach, and renaming, which sets the paths it uses. Access control belongs to the embedder, because only the embedder knows where a mounted library begins. Renaming doesn't depend on mounts, so this RFC proposes it at the language level, where it also works for libraries that aren't mounted.
+Renaming a library's public paths is separate from hiding the paths it doesn't make public. Hiding paths needs a notion of where a library begins, which Luau's require API deliberately leaves to embedders. Renaming needs no such notion, so this RFC proposes it at the language level, where it works the same in every embedder.
 
 ## Design
 
@@ -125,7 +125,7 @@ There's no escape syntax for a literal `@` in a component. We don't know how com
 
 Every alias in a library's configuration becomes reachable from outside the library, including aliases meant only for the library's own use. If `batteries` defines `json = "../json"` for internal use, any requirer can write `@batteries/@json`.
 
-On a plain filesystem this doesn't extend what a requirer can reach, because the requirer could already navigate to the alias target with relative paths. It does matter when an embedder isolates parts of the hierarchy, as mounts do, because a mount's aliases can point at places outside code can't reach directly. In that case, the embedder's access control needs to apply to mid-path aliases too. Lute's planned access control for mounts does this, by checking access when navigation enters a mount, whichever route it takes.
+On a plain filesystem this doesn't extend what a requirer can reach, because the requirer could already navigate to the alias target with relative paths. It does matter for an embedder that restricts which parts of the hierarchy code can reach, because a library's aliases can point at places outside code can't reach directly. Such an embedder needs its access checks to apply to mid-path aliases too, for example by checking access whenever navigation enters a library, whichever route it takes.
 
 ### Unprefixed paths
 
@@ -150,9 +150,9 @@ This works today and needs no language change. However, it adds a file per renam
 
 `@batteries/deck` could check the library's aliases before its children, so renamed paths would need no `@`. This is an implicit resolution order, which the amended require resolution RFC rejected for first-component aliases, as approaches (3a) and (3b). It would also let a library change the meaning of an existing path by adding an alias, silently shadowing a real child.
 
-### A rename field in `.mounts.json`
+### Renaming owned by embedders
 
-Mounts could have their own field for renaming paths. That would only work for libraries reached through a mount, not for a library that a project vendors on disk. It would also give tools two mechanisms to understand, for one concept.
+Each embedder or package manager could provide its own way to rename a library's paths. A library would then need to declare its renames once per embedder, and tools would need to understand every embedder's mechanism for one concept.
 
 ### A separate `exports` table
 
