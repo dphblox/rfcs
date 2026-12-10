@@ -137,6 +137,8 @@ Every alias in a library's configuration becomes reachable from outside the libr
 
 This only extends what a requirer can reach when an embedder limits relative navigation more than it limits aliases. If relative paths can already reach every location an alias can, the requirer gains nothing new. If an embedder restricts which parts of the hierarchy code can reach, it needs its access checks to apply to mid-path aliases too, for example by checking access whenever navigation enters a library, whichever route it takes.
 
+We could add a way of marking aliases as private or public to address this, but this RFC doesn't propose such a feature.
+
 ### Unprefixed paths
 
 The [amended require resolution RFC](https://rfcs.luau.org/amended-require-resolution) makes unprefixed paths, such as `foo/bar`, an error. It keeps them reserved so that they could later mean `./foo/bar`, its option (1a), or `@foo/bar`, its option (1b).[^unprefixed]
