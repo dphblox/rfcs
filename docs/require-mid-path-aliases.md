@@ -119,11 +119,11 @@ After a `/`, autocomplete can offer the aliases visible at the current position 
 
 ### Aliasing doesn't hide paths
 
+This RFC doesn't address hiding paths. A library that wants its internal paths hidden gets nothing from it.
+
 A library that aliases a path can't hide the original. `@batteries/collections/deque` keeps working alongside `@batteries/@deque`, and so does every other path into the library.
 
 Some module systems let a library do both. In Node.js, for example, listing subpaths in `exports` makes every other subpath unavailable to importers.[^node-exports]
-
-This RFC doesn't address hiding paths. A library that wants its internal paths hidden gets nothing from it.
 
 ### Components that begin with `@`
 
