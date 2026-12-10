@@ -12,9 +12,13 @@ Today, an alias can only occur at the beginning of a path.[^alias-limits] The al
 
 This RFC lets the library's own configuration take part in resolution once navigation has entered the library. The library declares `deque` as an alias in its own `.config.luau`, and any path that reaches the library can follow it with `/@deque`. The feature is the existing alias mechanism, applied at a new position in the path, so it needs no new configuration fields.
 
-Renaming a library's public paths is separate from hiding the paths it doesn't make public. Hiding paths needs a notion of where a library begins. Luau's require API has no such notion, because it only models modules and directories, and leaves the shape of the hierarchy to the embedder.[^abstract-api] Renaming doesn't need that notion, so this RFC proposes it at the language level, where it works the same in every embedder.
-
 ## Design
+
+### Scope
+
+This RFC only covers renaming paths. Some module systems also let a library hide the paths it doesn't publish. In Node.js, for example, listing subpaths in `exports` makes every other subpath unavailable to importers.[^node-exports]
+
+Hiding paths needs a notion of where a library begins, so that a require from outside the library can be told apart from one inside it. Luau's require API has no such notion, because it only models modules and directories, and leaves the shape of the hierarchy to the embedder.[^abstract-api] So this RFC leaves hiding paths to embedders, and proposes renaming at the language level, where it works the same in every embedder.
 
 ### Syntax
 
